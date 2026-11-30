@@ -1,0 +1,229 @@
+// CHRAS ERD version 2. Paste into https://dbdiagram.io to view as ERD
+
+Table specialty {
+  specialty_id integer [pk, not null, note: 'identity']
+  specialty_name varchar(100) [unique, not null, note: 'NN']
+  specialty_description varchar(255)
+  is_active boolean [not null, note: 'NN, default TRUE']
+}
+
+Table service {
+  service_id integer [pk, not null, note: 'identity']
+  service_name varchar(100) [unique, not null, note: 'NN']
+  description varchar(255)
+  is_active boolean [not null, note: 'NN, default TRUE']
+}
+
+Table insurance_provider {
+  insurance_id integer [pk, not null, note: 'identity']
+  insurance_name varchar(100) [not null, note: 'NN']
+  plan_type varchar(50) [not null, note: 'NN, CHECK list']
+}
+
+Table assistance_program {
+  assistance_program_id integer [pk, not null, note: 'identity']
+  program_name varchar(150) [unique, not null, note: 'NN']
+  program_type varchar(30) [not null, note: 'NN, CHECK list']
+  description varchar(500)
+  eligibility_requirements varchar(500)
+  website varchar(255)
+  is_active boolean [not null, note: 'NN, default TRUE']
+}
+
+Table role {  // NEW in v2
+  role_id integer [pk, not null, note: 'identity']
+  role_name varchar(30) [unique, not null, note: 'NN, CHECK list']
+  requires_clinic boolean [not null, note: 'NN']
+  description varchar(255)
+}
+
+Table clinic {  // CHANGED in v2
+  clinic_id integer [pk, not null, note: 'identity']
+  clinic_name varchar(150) [not null, note: 'NN']
+  street_address varchar(200) [not null, note: 'NN']
+  city varchar(100) [not null, note: 'NN, indexed']
+  state char(2) [not null, note: 'NN']
+  zip_code char(5) [not null, note: 'NN, 5 digits, indexed']
+  phone varchar(20) [not null, note: 'NN']
+  email varchar(150)
+  website varchar(255)
+  clinic_type varchar(30) [not null, note: 'NN, CHECK list']
+  accepts_uninsured boolean [not null, note: 'NN, default TRUE']
+}
+
+Table clinic_hours {  // NEW in v2
+  clinic_id integer [not null, note: 'NN']
+  day_of_week smallint [not null, note: 'NN, 1-7 (ISO)']
+  open_time time [not null, note: 'NN']
+  close_time time [not null, note: 'NN, > open_time']
+  indexes {
+    (clinic_id, day_of_week) [pk]
+  }
+}
+
+Table provider {  // CHANGED in v2
+  provider_id integer [pk, not null, note: 'identity']
+  clinic_id integer [not null, note: 'NN']
+  specialty_id integer [not null, note: 'NN']
+  first_name varchar(50) [not null, note: 'NN']
+  last_name varchar(50) [not null, note: 'NN']
+  credential varchar(5) [not null, note: 'NN, MD/DO/NP/PA']
+  phone varchar(20)
+  email varchar(150) [unique]
+  accepting_new_patients boolean [not null, note: 'NN, default TRUE']
+  is_active boolean [not null, note: 'NN, default TRUE  [v2]']
+}
+
+Table patient {
+  patient_id integer [pk, not null, note: 'identity']
+  patient_first_name varchar(50) [not null, note: 'NN']
+  patient_last_name varchar(50) [not null, note: 'NN']
+  patient_date_of_birth date [not null, note: 'NN, not future']
+  patient_phone varchar(20) [note: 'phone or email']
+  patient_email varchar(150) [note: 'phone or email']
+  patient_street_address varchar(200)
+  patient_city varchar(100)
+  patient_state char(2)
+  patient_zip_code char(5) [not null, note: 'NN, 5 digits']
+  provider_id integer [note: 'primary doctor, NULL = none']
+  insurance_id integer [note: 'NULL = uninsured']
+  patient_member_id varchar(50) [note: 'req. if insured']
+  patient_relationship_to_insured varchar(10) [note: 'CHECK list']
+  patient_policyholder_name varchar(100) [note: 'req. if not Self']
+  patient_guardian_first_name varchar(50) [note: 'req. if under 18 (app)']
+  patient_guardian_last_name varchar(50) [note: 'req. if under 18 (app)']
+  patient_guardian_relationship varchar(30) [note: 'Parent, Legal guardian, Other']
+  patient_guardian_phone varchar(20)
+  patient_hipaa_npp_form char(1) [not null, note: 'NN, Y/N, default N']
+  patient_created_at timestamp [not null, note: 'NN, default now']
+}
+
+Table provider_availability {  // CHANGED in v2
+  availability_id integer [pk, not null, note: 'identity']
+  provider_id integer [not null, note: 'NN']
+  day_of_week smallint [not null, note: 'NN, 1-7 (ISO)']
+  start_time time [not null, note: 'NN']
+  end_time time [not null, note: 'NN, > start_time']
+  is_available boolean [not null, note: 'NN, default TRUE']
+}
+
+Table appointment_slot {  // NEW in v2
+  slot_id integer [pk, not null, note: 'identity']
+  provider_id integer [not null, note: 'NN, FK1 -> provider_service']
+  service_id integer [not null, note: 'NN, FK1 -> provider_service']
+  slot_date date [not null, note: 'NN']
+  start_time time [not null, note: 'NN, within clinic hours']
+  end_time time [not null, note: 'NN, > start_time']
+  slot_status varchar(10) [not null, note: 'NN, Open/Blocked']
+  block_reason varchar(255) [note: 'req. if Blocked']
+  created_at timestamp [not null, note: 'NN, default now']
+}
+
+Table appointment {  // CHANGED in v2
+  appointment_id integer [pk, not null, note: 'identity']
+  slot_id integer [not null, note: 'NN, 1 active booking/slot']
+  patient_id integer [not null, note: 'NN']
+  status varchar(15) [not null, note: 'NN, CHECK list']
+  reason_for_visit varchar(255)
+  created_at timestamp [not null, note: 'NN, default now']
+  booked_by integer [note: 'NULL = staff']
+  cancelled_at timestamp [note: 'req. iff Cancelled']
+  cancellation_reason varchar(255)
+  checked_in_at timestamp [note: 'wait-time data']
+  seen_at timestamp [note: '>= checked_in_at']
+}
+
+Table app_user {  // NEW in v2
+  user_id integer [pk, not null, note: 'identity']
+  email varchar(150) [unique, not null, note: 'NN']
+  password_hash varchar(255) [not null, note: 'NN (hashed by app)']
+  patient_id integer [unique, note: 'NULL unless patient']
+  provider_id integer [unique, note: 'NULL unless provider']
+  is_active boolean [not null, note: 'NN, default TRUE']
+  created_at timestamp [not null, note: 'NN, default now']
+  last_login_at timestamp
+}
+
+Table patient_consent {  // NEW in v2
+  consent_id integer [pk, not null, note: 'identity']
+  patient_id integer [not null, note: 'NN']
+  consent_type varchar(40) [not null, note: 'NN, CHECK list']
+  clinic_id integer [note: 'NULL = all clinics']
+  is_granted boolean [not null, note: 'NN']
+  purpose varchar(255)
+  decided_at timestamp [not null, note: 'NN, default now']
+  recorded_by integer [note: 'NULL = patient']
+}
+
+Table clinic_service {  // CHANGED in v2
+  clinic_id integer [not null, note: 'NN']
+  service_id integer [not null, note: 'NN']
+  cost decimal(8,2) [not null, note: 'NN, >= 0']
+  notes varchar(255)
+  indexes {
+    (clinic_id, service_id) [pk]
+  }
+}
+
+Table clinic_insurance {
+  clinic_id integer [not null, note: 'NN']
+  insurance_id integer [not null, note: 'NN']
+  indexes {
+    (clinic_id, insurance_id) [pk]
+  }
+}
+
+Table clinic_program {
+  clinic_id integer [not null, note: 'NN']
+  assistance_program_id integer [not null, note: 'NN']
+  notes varchar(255)
+  indexes {
+    (clinic_id, assistance_program_id) [pk]
+  }
+}
+
+Table provider_service {  // NEW in v2
+  provider_id integer [not null, note: 'NN, FK1 -> provider']
+  service_id integer [not null, note: 'NN, FK2 -> clinic_service']
+  clinic_id integer [not null, note: 'NN, FK1 + FK2']
+  default_duration_min smallint [not null, note: 'NN, 5-240, default 30']
+  indexes {
+    (provider_id, service_id) [pk]
+  }
+}
+
+Table user_role {  // NEW in v2
+  user_role_id integer [pk, not null, note: 'identity']
+  user_id integer [not null, note: 'NN']
+  role_id integer [not null, note: 'NN, FK1 -> role']
+  requires_clinic boolean [not null, note: 'NN, FK1 -> role']
+  clinic_id integer [note: 'req. iff requires_clinic']
+  granted_at timestamp [not null, note: 'NN, default now']
+}
+
+Ref: provider.clinic_id > clinic.clinic_id
+Ref: provider.specialty_id > specialty.specialty_id
+Ref: clinic_hours.clinic_id > clinic.clinic_id
+Ref: patient.provider_id > provider.provider_id
+Ref: patient.insurance_id > insurance_provider.insurance_id
+Ref: provider_availability.provider_id > provider.provider_id
+Ref: clinic_service.clinic_id > clinic.clinic_id
+Ref: clinic_service.service_id > service.service_id
+Ref: clinic_insurance.clinic_id > clinic.clinic_id
+Ref: clinic_insurance.insurance_id > insurance_provider.insurance_id
+Ref: clinic_program.clinic_id > clinic.clinic_id
+Ref: clinic_program.assistance_program_id > assistance_program.assistance_program_id
+Ref: provider_service.provider_id > provider.provider_id
+Ref: provider_service.service_id > clinic_service.service_id
+Ref: appointment_slot.provider_id > provider_service.provider_id
+Ref: appointment.slot_id > appointment_slot.slot_id
+Ref: appointment.patient_id > patient.patient_id
+Ref: appointment.booked_by > app_user.user_id
+Ref: app_user.patient_id - patient.patient_id
+Ref: app_user.provider_id - provider.provider_id
+Ref: user_role.user_id > app_user.user_id
+Ref: user_role.role_id > role.role_id
+Ref: user_role.clinic_id > clinic.clinic_id
+Ref: patient_consent.patient_id > patient.patient_id
+Ref: patient_consent.clinic_id > clinic.clinic_id
+Ref: patient_consent.recorded_by > app_user.user_id
