@@ -60,7 +60,7 @@ Both seed files stop with a clear message if you run them twice.
 
 
 
-In `docs/table-schemas/`, the files ending in `_schemas.docx` (lowercase names) are the final schemas for the new and revised tables. The other files are each team member's original schemas, which are still current for the tables the redesign did not change (`specialty`, `service`, `insurance_provider`, `assistance_program`, `patient`, `clinic_insurance`, `clinic_program`).
+
 
 ## Tools
 
