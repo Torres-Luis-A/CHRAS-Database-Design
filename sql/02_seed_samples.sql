@@ -95,7 +95,7 @@ SELECT pr.provider_id, v.d, v.st::time, v.et::time, TRUE
   JOIN provider pr ON pr.email = v.em;
 
 INSERT INTO appointment_slot (provider_id, service_id, slot_date, start_time, end_time, slot_status, block_reason)
-SELECT pr.provider_id, s.service_id, DATE '2026-12-01', v.st::time, v.et::time, v.status, v.reason
+SELECT pr.provider_id, s.service_id, (CURRENT_DATE + ((8 - EXTRACT(ISODOW FROM CURRENT_DATE)::int) % 7 + 1)), v.st::time, v.et::time, v.status, v.reason
   FROM (VALUES ('ana.lee@example.org', 'Vaccination', '09:00', '09:15', 'Open', NULL),
                ('ana.lee@example.org', 'Vaccination', '09:15', '09:30', 'Open', NULL),
                ('ana.lee@example.org', 'Vaccination', '09:30', '09:45', 'Blocked', 'Staff meeting'),
@@ -147,25 +147,25 @@ VALUES
 INSERT INTO appointment (slot_id, patient_id, status, reason_for_visit, cancelled_at, cancellation_reason)
 SELECT s.slot_id, p.patient_id, 'Cancelled', 'Flu shot', TIMESTAMP '2026-11-28 10:02', 'Feeling better'
   FROM appointment_slot s JOIN provider pr ON pr.provider_id = s.provider_id, patient p
- WHERE pr.email = 'ana.lee@example.org' AND s.slot_date = DATE '2026-12-01' AND s.start_time = TIME '09:00'
+ WHERE pr.email = 'ana.lee@example.org' AND s.slot_date = (CURRENT_DATE + ((8 - EXTRACT(ISODOW FROM CURRENT_DATE)::int) % 7 + 1)) AND s.start_time = TIME '09:00'
    AND p.patient_email = 'maria.lopez@example.org';
 
 INSERT INTO appointment (slot_id, patient_id, reason_for_visit)
 SELECT s.slot_id, p.patient_id, 'Flu shot'
   FROM appointment_slot s JOIN provider pr ON pr.provider_id = s.provider_id, patient p
- WHERE pr.email = 'ana.lee@example.org' AND s.slot_date = DATE '2026-12-01' AND s.start_time = TIME '09:00'
+ WHERE pr.email = 'ana.lee@example.org' AND s.slot_date = (CURRENT_DATE + ((8 - EXTRACT(ISODOW FROM CURRENT_DATE)::int) % 7 + 1)) AND s.start_time = TIME '09:00'
    AND p.patient_email = 'daniel.brooks@example.org';
 
 INSERT INTO appointment (slot_id, patient_id, reason_for_visit)
 SELECT s.slot_id, p.patient_id, 'Blood test'
   FROM appointment_slot s JOIN provider pr ON pr.provider_id = s.provider_id, patient p
- WHERE pr.email = 'marcus.reed@example.org' AND s.slot_date = DATE '2026-12-01' AND s.start_time = TIME '14:00'
+ WHERE pr.email = 'marcus.reed@example.org' AND s.slot_date = (CURRENT_DATE + ((8 - EXTRACT(ISODOW FROM CURRENT_DATE)::int) % 7 + 1)) AND s.start_time = TIME '14:00'
    AND p.patient_member_id = 'EX100200301';
 
 SELECT 'clinics' AS what, count(*) FROM clinic WHERE clinic_name IN ('Hope Community Clinic', 'Capital Family Health')
 UNION ALL SELECT 'providers', count(*) FROM provider WHERE email IN ('ana.lee@example.org', 'marcus.reed@example.org')
 UNION ALL SELECT 'patients', count(*) FROM patient WHERE patient_last_name IN ('Lopez', 'Brooks') AND patient_street_address LIKE '%Sample%'
-UNION ALL SELECT 'slots on 12/01', count(*) FROM appointment_slot s JOIN provider pr ON pr.provider_id = s.provider_id WHERE pr.email IN ('ana.lee@example.org', 'marcus.reed@example.org')
+UNION ALL SELECT 'slots next Tuesday', count(*) FROM appointment_slot s JOIN provider pr ON pr.provider_id = s.provider_id WHERE pr.email IN ('ana.lee@example.org', 'marcus.reed@example.org')
 UNION ALL SELECT 'appointments', count(*) FROM appointment a JOIN appointment_slot s ON s.slot_id = a.slot_id JOIN provider pr ON pr.provider_id = s.provider_id WHERE pr.email IN ('ana.lee@example.org', 'marcus.reed@example.org')
 UNION ALL SELECT 'logins', count(*) FROM app_user WHERE email IN ('maria.lopez@example.org', 'ana.lee@example.org', 'frontdesk@hopeclinic.example.org')
 UNION ALL SELECT 'consent rows', count(*) FROM patient_consent WHERE purpose IN ('Text reminders', 'Billing at clinic 1');
