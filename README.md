@@ -108,6 +108,19 @@ The seed file stops with a clear message if you run it twice.
 
 In `docs/table-schemas/`, the files with all-lowercase names ending in `_schemas.docx` are the final schemas for the new and revised tables. The other files are each team member's original schemas, which are still current for the tables the redesign did not change (`specialty`, `service`, `insurance_provider`, `assistance_program`, `patient`, `clinic_insurance`, `clinic_program`).
 
+## Team
+
+This project was completed through the collaboration of Team 1:
+
+| Team member | Requirements section | Tables |
+|---|---|---|
+| BrieAnn Durando | Project purpose and scope | `assistance_program`, `clinic_program` |
+| Sherryl Mathew | Users and access roles | `specialty`, `provider_availability` |
+| Jinky Sarmiento | System functions | `service`, `clinic_service` |
+| Halima Said | Data requirements | `insurance_provider`, `clinic_insurance` |
+| Luis Torres | Forms and data validation | `clinic`, `provider` |
+| Renier Gasco | Reporting and dashboards | `patient`, `appointment` |
+
 ## Tools
 
 PostgreSQL 16 on Neon, dbdiagram.io / DBML for the ERD, Appsmith for the front end, and Python with Faker for generating fake test data.
